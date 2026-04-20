@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v4
     
     - name: Set up Python
       uses: actions/setup-python@v4
@@ -22,33 +22,52 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         pip install -r requirements.txt
+        pip install pytest-html
+        pip install pytest-cov
     
-    - name: Start Chatbot Service
+    - name: Start Mock Chatbot Service
       run: |
-        # Start your chatbot in background
-        docker run -d -p 8000:8000 your-chatbot:latest &
-        sleep 10  # Wait for service to start
+        # Start chatbot in background using nohup
+        nohup python app.py > chatbot.log 2>&1 &
+        sleep 5  # Wait for service to fully start
+        
+        # Verify server is responding
+        for i in {1..10}; do
+          if curl -s http://localhost:8000/ > /dev/null; then
+            echo "✅ Server is running!"
+            exit 0
+          fi
+          echo "Waiting for server... (attempt $i/10)"
+          sleep 2
+        done
+        
+        echo "❌ Server failed to start"
+        cat chatbot.log
+        exit 1
     
     - name: Run Unit Tests
       run: |
+        mkdir -p reports
         pytest tests/ \
-          --html=reports/html/report.html \
+          --html=reports/report.html \
           --self-contained-html \
           -v \
-          --tb=short
+          --tb=short \
+          -x
     
     - name: Upload Test Reports
       if: always()
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v4
       with:
         name: test-reports
         path: reports/
     
     - name: Generate Coverage Report
       run: |
-        pytest tests/ --cov=. --cov-report=xml
+        pytest tests/ --cov=. --cov-report=xml || true
     
     - name: Upload Coverage to Codecov
-      uses: codecov/codecov-action@v3
+      uses: codecov/codecov-action@v4
+      if: always()
       with:
         files: ./coverage.xml
