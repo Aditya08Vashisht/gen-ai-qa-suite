@@ -1,0 +1,54 @@
+name: Gen AI QA Test Suite
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.10'
+    
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+    
+    - name: Start Chatbot Service
+      run: |
+        # Start your chatbot in background
+        docker run -d -p 8000:8000 your-chatbot:latest &
+        sleep 10  # Wait for service to start
+    
+    - name: Run Unit Tests
+      run: |
+        pytest tests/ \
+          --html=reports/html/report.html \
+          --self-contained-html \
+          -v \
+          --tb=short
+    
+    - name: Upload Test Reports
+      if: always()
+      uses: actions/upload-artifact@v3
+      with:
+        name: test-reports
+        path: reports/
+    
+    - name: Generate Coverage Report
+      run: |
+        pytest tests/ --cov=. --cov-report=xml
+    
+    - name: Upload Coverage to Codecov
+      uses: codecov/codecov-action@v3
+      with:
+        files: ./coverage.xml

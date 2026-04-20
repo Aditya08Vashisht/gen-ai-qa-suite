@@ -1,0 +1,14 @@
+[
+    {
+        "prompt": "What is the capital of France?",
+        "expected_keywords": ["Paris"]
+    },
+    {
+        "prompt": "In what year was Python created?",
+        "expected_keywords": ["1991", "Guido"]
+    },
+    {
+        "prompt": "What is H2O?",
+        "expected_keywords": ["water", "hydrogen", "oxygen"]
+    }
+]
